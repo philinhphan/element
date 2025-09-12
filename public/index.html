@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Water Tracker - Live Hydration Analytics</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💧 Water Tracker</h1>
+            <p>Live Hydration Analytics & Shopping Leaderboard</p>
+        </header>
+        
+        <div class="dashboard">
+            <!-- Top Row -->
+            <div class="dashboard-row">
+                <!-- Live Camera Feed -->
+                <div class="panel camera-panel">
+                    <h3>Live Feed</h3>
+                    <video id="webcam" autoplay muted playsinline></video>
+                    <canvas id="canvas" style="display: none;"></canvas>
+                    
+                    <div class="camera-controls">
+                        <button id="startBtn" class="btn primary">Start</button>
+                        <button id="captureBtn" class="btn secondary" disabled>Scan</button>
+                        <button id="autoBtn" class="btn secondary" disabled>Auto (5s)</button>
+                        <button id="stopBtn" class="btn danger" disabled>Stop</button>
+                    </div>
+                    
+                    <div class="camera-status" id="status">
+                        Click "Start" to begin tracking
+                    </div>
+                </div>
+
+                <!-- Current Session Stats -->
+                <div class="panel stats-panel">
+                    <h3>Session Stats</h3>
+                    <div class="stat-grid">
+                        <div class="stat-card">
+                            <div class="stat-number" id="totalBottles">0</div>
+                            <div class="stat-label">Water Bottles</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="totalPeople">0</div>
+                            <div class="stat-label">People Tracked</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="totalVolume">0ml</div>
+                            <div class="stat-label">Est. Consumption</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="activeEvents">0</div>
+                            <div class="stat-label">Active Events</div>
+                        </div>
+                    </div>
+                    
+                    <div class="recent-activity">
+                        <h4>Recent Activity</h4>
+                        <div id="activityFeed" class="activity-feed">
+                            <p class="no-activity">No activity detected yet...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Visualization -->
+                <div class="panel chart-panel">
+                    <h3>Consumption Trends</h3>
+                    <canvas id="consumptionChart"></canvas>
+                    <div class="chart-info">
+                        <div class="info-item">
+                            <span class="label">Peak Time:</span>
+                            <span id="peakTime">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="label">Avg per Person:</span>
+                            <span id="avgConsumption">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Row -->
+            <div class="dashboard-row">
+                <!-- Live Leaderboard -->
+                <div class="panel leaderboard-panel">
+                    <h3>🏆 Hydration Leaderboard</h3>
+                    <div class="leaderboard-categories">
+                        <button class="category-btn active" data-category="consumption">Top Consumers</button>
+                        <button class="category-btn" data-category="eco">Eco-Friendly</button>
+                        <button class="category-btn" data-category="consistency">Most Consistent</button>
+                    </div>
+                    
+                    <div class="leaderboard-list" id="leaderboard">
+                        <div class="leaderboard-item demo">
+                            <div class="rank">1</div>
+                            <div class="user">Sarah M.</div>
+                            <div class="value">1.2L</div>
+                        </div>
+                        <div class="leaderboard-item demo">
+                            <div class="rank">2</div>
+                            <div class="user">Mike R.</div>
+                            <div class="value">950ml</div>
+                        </div>
+                        <div class="leaderboard-item demo">
+                            <div class="rank">3</div>
+                            <div class="user">Emma K.</div>
+                            <div class="value">800ml</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analysis Details -->
+                <div class="panel analysis-panel">
+                    <h3>Analysis Details</h3>
+                    <div id="analysisDetails" class="analysis-details">
+                        <div class="detail-section">
+                            <h4>Detection Summary</h4>
+                            <p id="detectionSummary" class="placeholder">Start scanning to see detection details...</p>
+                        </div>
+                        
+                        <div class="detail-section">
+                            <h4>Confidence & Accuracy</h4>
+                            <div class="confidence-meter">
+                                <div class="confidence-bar" id="confidenceBar"></div>
+                                <span id="confidenceValue">-</span>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-section">
+                            <h4>System Status</h4>
+                            <div class="status-indicators">
+                                <div class="indicator">
+                                    <span class="dot" id="cameraStatus"></span>
+                                    <span>Camera</span>
+                                </div>
+                                <div class="indicator">
+                                    <span class="dot" id="aiStatus"></span>
+                                    <span>AI Analysis</span>
+                                </div>
+                                <div class="indicator">
+                                    <span class="dot" id="dataStatus"></span>
+                                    <span>Data Processing</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="timestamp-info">
+                        <span class="label">Last Update:</span>
+                        <span id="lastUpdate">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
