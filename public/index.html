@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Water Tracker - Live Hydration Analytics</title>
+    <title>EcoScan - Product Water Footprint Analyzer</title>
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>💧 Water Tracker</h1>
-            <p>Live Hydration Analytics & Shopping Leaderboard</p>
+            <h1>🌱 EcoScan</h1>
+            <p>Product Water Footprint Analyzer</p>
         </header>
         
         <div class="dashboard">
@@ -19,64 +19,64 @@
             <div class="dashboard-row">
                 <!-- Live Camera Feed -->
                 <div class="panel camera-panel">
-                    <h3>Live Feed</h3>
+                    <h3>Product Scanner</h3>
                     <video id="webcam" autoplay muted playsinline></video>
                     <canvas id="canvas" style="display: none;"></canvas>
                     
                     <div class="camera-controls">
-                        <button id="startBtn" class="btn primary">Start</button>
-                        <button id="captureBtn" class="btn secondary" disabled>Scan</button>
-                        <button id="autoBtn" class="btn secondary" disabled>Auto (5s)</button>
+                        <button id="startBtn" class="btn primary">Start Camera</button>
+                        <button id="captureBtn" class="btn secondary" disabled>Analyze Products</button>
+                        <button id="autoBtn" class="btn secondary" disabled>Auto Scan (5s)</button>
                         <button id="stopBtn" class="btn danger" disabled>Stop</button>
                     </div>
                     
                     <div class="camera-status" id="status">
-                        Click "Start" to begin tracking
+                        Click "Start Camera" to begin product analysis
                     </div>
                 </div>
 
                 <!-- Current Session Stats -->
                 <div class="panel stats-panel">
-                    <h3>Session Stats</h3>
+                    <h3>Analysis Summary</h3>
                     <div class="stat-grid">
                         <div class="stat-card">
-                            <div class="stat-number" id="totalBottles">0</div>
-                            <div class="stat-label">Water Bottles</div>
+                            <div class="stat-number" id="totalProducts">0</div>
+                            <div class="stat-label">Products Detected</div>
                         </div>
                         <div class="stat-card">
-                            <div class="stat-number" id="totalPeople">0</div>
-                            <div class="stat-label">People Tracked</div>
+                            <div class="stat-number" id="totalWaterFootprint">0L</div>
+                            <div class="stat-label">Water Footprint</div>
                         </div>
                         <div class="stat-card">
-                            <div class="stat-number" id="totalVolume">0ml</div>
-                            <div class="stat-label">Est. Consumption</div>
+                            <div class="stat-number" id="avgWaterPerKg">0L</div>
+                            <div class="stat-label">Avg. L per Kg</div>
                         </div>
                         <div class="stat-card">
-                            <div class="stat-number" id="activeEvents">0</div>
-                            <div class="stat-label">Active Events</div>
+                            <div class="stat-number" id="analysisCount">0</div>
+                            <div class="stat-label">Scans Performed</div>
                         </div>
                     </div>
                     
                     <div class="recent-activity">
-                        <h4>Recent Activity</h4>
-                        <div id="activityFeed" class="activity-feed">
-                            <p class="no-activity">No activity detected yet...</p>
+                        <h4>Detected Products</h4>
+                        <div id="productsList" class="activity-feed">
+                            <p class="no-activity">No products detected yet...</p>
                         </div>
                     </div>
                 </div>
 
                 <!-- Data Visualization -->
                 <div class="panel chart-panel">
-                    <h3>Consumption Trends</h3>
-                    <canvas id="consumptionChart"></canvas>
+                    <h3>Water Footprint Breakdown</h3>
+                    <canvas id="footprintChart"></canvas>
                     <div class="chart-info">
                         <div class="info-item">
-                            <span class="label">Peak Time:</span>
-                            <span id="peakTime">-</span>
+                            <span class="label">Highest Impact:</span>
+                            <span id="highestImpact">-</span>
                         </div>
                         <div class="info-item">
-                            <span class="label">Avg per Person:</span>
-                            <span id="avgConsumption">-</span>
+                            <span class="label">Most Scanned:</span>
+                            <span id="mostScanned">-</span>
                         </div>
                     </div>
                 </div>
@@ -84,30 +84,30 @@
 
             <!-- Bottom Row -->
             <div class="dashboard-row">
-                <!-- Live Leaderboard -->
+                <!-- Water Impact Ranking -->
                 <div class="panel leaderboard-panel">
-                    <h3>🏆 Hydration Leaderboard</h3>
+                    <h3>🌍 Water Impact Ranking</h3>
                     <div class="leaderboard-categories">
-                        <button class="category-btn active" data-category="consumption">Top Consumers</button>
-                        <button class="category-btn" data-category="eco">Eco-Friendly</button>
-                        <button class="category-btn" data-category="consistency">Most Consistent</button>
+                        <button class="category-btn active" data-category="highest">Highest Impact</button>
+                        <button class="category-btn" data-category="common">Most Common</button>
+                        <button class="category-btn" data-category="efficient">Water Efficient</button>
                     </div>
                     
-                    <div class="leaderboard-list" id="leaderboard">
-                        <div class="leaderboard-item demo">
+                    <div class="leaderboard-list" id="impactRanking">
+                        <div class="impact-item demo">
                             <div class="rank">1</div>
-                            <div class="user">Sarah M.</div>
-                            <div class="value">1.2L</div>
+                            <div class="product">Beef (1kg)</div>
+                            <div class="value">15,415L</div>
                         </div>
-                        <div class="leaderboard-item demo">
+                        <div class="impact-item demo">
                             <div class="rank">2</div>
-                            <div class="user">Mike R.</div>
-                            <div class="value">950ml</div>
+                            <div class="product">Almonds (1kg)</div>
+                            <div class="value">16,095L</div>
                         </div>
-                        <div class="leaderboard-item demo">
+                        <div class="impact-item demo">
                             <div class="rank">3</div>
-                            <div class="user">Emma K.</div>
-                            <div class="value">800ml</div>
+                            <div class="product">Chocolate (1kg)</div>
+                            <div class="value">17,196L</div>
                         </div>
                     </div>
                 </div>
@@ -118,7 +118,7 @@
                     <div id="analysisDetails" class="analysis-details">
                         <div class="detail-section">
                             <h4>Detection Summary</h4>
-                            <p id="detectionSummary" class="placeholder">Start scanning to see detection details...</p>
+                            <p id="detectionSummary" class="placeholder">Start scanning to see product detection details...</p>
                         </div>
                         
                         <div class="detail-section">
@@ -126,6 +126,13 @@
                             <div class="confidence-meter">
                                 <div class="confidence-bar" id="confidenceBar"></div>
                                 <span id="confidenceValue">-</span>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-section">
+                            <h4>Water Footprint Calculations</h4>
+                            <div id="waterFootprintDetails" class="footprint-calculations">
+                                <p class="placeholder">No calculations available yet...</p>
                             </div>
                         </div>
                         
@@ -149,7 +156,7 @@
                     </div>
                     
                     <div class="timestamp-info">
-                        <span class="label">Last Update:</span>
+                        <span class="label">Last Scan:</span>
                         <span id="lastUpdate">-</span>
                     </div>
                 </div>

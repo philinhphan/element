@@ -1,4 +1,4 @@
-class WaterTracker {
+class ProductAnalyzer {
     constructor() {
         this.video = document.getElementById('webcam');
         this.canvas = document.getElementById('canvas');
@@ -9,20 +9,31 @@ class WaterTracker {
         
         // Data tracking
         this.sessionData = {
-            totalBottles: 0,
-            totalPeople: 0,
-            totalVolume: 0,
-            events: [],
+            totalProducts: 0,
+            totalWaterFootprint: 0,
+            analysisCount: 0,
+            detectedProducts: [],
             startTime: new Date(),
-            consumptionHistory: []
+            footprintHistory: [],
+            productStats: {}
         };
         
-        this.mockLeaderboard = this.generateMockLeaderboard();
+        this.waterFootprintDatabase = {
+            // Same data as server-side database for display purposes
+            'beef': 15415, 'pork': 5988, 'chicken': 4325, 'lamb': 10412,
+            'avocado': 1981, 'apple': 822, 'banana': 790, 'orange': 560,
+            'almond': 16095, 'walnut': 9280, 'cashew': 14218,
+            'tomato': 214, 'potato': 287, 'carrot': 131, 'broccoli': 548,
+            'rice': 2497, 'wheat': 1827, 'corn': 1222, 'beans': 5053
+        };
+        
+        this.impactRanking = this.generateImpactRanking();
         
         this.initializeElements();
         this.bindEvents();
         this.initializeChart();
         this.updateStatusIndicators();
+        this.updateImpactRanking('highest');
     }
     
     initializeElements() {
@@ -34,29 +45,30 @@ class WaterTracker {
         this.status = document.getElementById('status');
         
         // Stats display
-        this.totalBottlesEl = document.getElementById('totalBottles');
-        this.totalPeopleEl = document.getElementById('totalPeople');
-        this.totalVolumeEl = document.getElementById('totalVolume');
-        this.activeEventsEl = document.getElementById('activeEvents');
-        this.activityFeed = document.getElementById('activityFeed');
+        this.totalProductsEl = document.getElementById('totalProducts');
+        this.totalWaterFootprintEl = document.getElementById('totalWaterFootprint');
+        this.avgWaterPerKgEl = document.getElementById('avgWaterPerKg');
+        this.analysisCountEl = document.getElementById('analysisCount');
+        this.productsList = document.getElementById('productsList');
         
         // Analysis display
         this.detectionSummary = document.getElementById('detectionSummary');
         this.confidenceBar = document.getElementById('confidenceBar');
         this.confidenceValue = document.getElementById('confidenceValue');
         this.lastUpdate = document.getElementById('lastUpdate');
+        this.waterFootprintDetails = document.getElementById('waterFootprintDetails');
         
         // Chart info
-        this.peakTime = document.getElementById('peakTime');
-        this.avgConsumption = document.getElementById('avgConsumption');
+        this.highestImpact = document.getElementById('highestImpact');
+        this.mostScanned = document.getElementById('mostScanned');
         
         // Status indicators
         this.cameraStatus = document.getElementById('cameraStatus');
         this.aiStatus = document.getElementById('aiStatus');
         this.dataStatus = document.getElementById('dataStatus');
         
-        // Leaderboard
-        this.leaderboard = document.getElementById('leaderboard');
+        // Impact ranking
+        this.impactRankingEl = document.getElementById('impactRanking');
         this.categoryBtns = document.querySelectorAll('.category-btn');
     }
     
@@ -66,29 +78,37 @@ class WaterTracker {
         this.autoBtn.addEventListener('click', () => this.toggleAutoAnalyze());
         this.stopBtn.addEventListener('click', () => this.stopCamera());
         
-        // Leaderboard category switching
+        // Impact ranking category switching
         this.categoryBtns.forEach(btn => {
             btn.addEventListener('click', (e) => {
                 this.categoryBtns.forEach(b => b.classList.remove('active'));
                 e.target.classList.add('active');
-                this.updateLeaderboard(e.target.dataset.category);
+                this.updateImpactRanking(e.target.dataset.category);
             });
         });
     }
     
     initializeChart() {
-        const ctx = document.getElementById('consumptionChart').getContext('2d');
+        const ctx = document.getElementById('footprintChart').getContext('2d');
         this.chart = new Chart(ctx, {
-            type: 'line',
+            type: 'doughnut',
             data: {
-                labels: [],
+                labels: ['No data yet'],
                 datasets: [{
-                    label: 'Water Consumption (ml)',
-                    data: [],
-                    borderColor: '#2196F3',
-                    backgroundColor: 'rgba(33, 150, 243, 0.1)',
-                    tension: 0.4,
-                    fill: true
+                    label: 'Water Footprint (L)',
+                    data: [1],
+                    backgroundColor: [
+                        '#FF6384',
+                        '#36A2EB',
+                        '#FFCE56',
+                        '#4BC0C0',
+                        '#9966FF',
+                        '#FF9F40',
+                        '#FF6384',
+                        '#36A2EB'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#fff'
                 }]
             },
             options: {
@@ -96,19 +116,19 @@ class WaterTracker {
                 maintainAspectRatio: false,
                 plugins: {
                     legend: {
-                        display: false
-                    }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        grid: {
-                            color: 'rgba(0,0,0,0.1)'
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            boxWidth: 12
                         }
                     },
-                    x: {
-                        grid: {
-                            display: false
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.parsed || 0;
+                                return `${label}: ${value.toLocaleString()}L`;
+                            }
                         }
                     }
                 }
@@ -137,7 +157,7 @@ class WaterTracker {
                 this.canvas.height = this.video.videoHeight;
             });
             
-            this.updateStatus('Camera active - Ready to scan');
+            this.updateStatus('Camera active - Ready to analyze products');
             this.updateButtonStates(true);
             this.updateStatusIndicator('camera', 'active');
             this.updateStatusIndicator('data', 'active');
@@ -177,7 +197,7 @@ class WaterTracker {
     
     async captureAndAnalyze() {
         try {
-            this.updateStatus('Capturing and analyzing frame...');
+            this.updateStatus('Capturing and analyzing products...');
             this.updateStatusIndicator('ai', 'loading');
             
             const imageData = this.captureFrame();
@@ -194,14 +214,14 @@ class WaterTracker {
             
             if (result.success) {
                 this.processAnalysisResult(result);
-                this.updateStatus('Analysis complete');
+                this.updateStatus('Product analysis complete');
                 this.updateStatusIndicator('ai', 'active');
             } else {
                 throw new Error(result.error || 'Unknown error');
             }
             
         } catch (error) {
-            console.error('Error analyzing frame:', error);
+            console.error('Error analyzing products:', error);
             this.updateStatus(`Analysis failed: ${error.message}`);
             this.updateStatusIndicator('ai', 'error');
         }
@@ -212,83 +232,93 @@ class WaterTracker {
         const timestamp = new Date(result.timestamp);
         
         // Update session statistics
-        if (data.waterBottles.count > 0) {
-            this.sessionData.totalBottles += data.waterBottles.count;
-        }
+        this.sessionData.analysisCount++;
         
-        if (data.drinkingActivity.peopleCount > 0) {
-            this.sessionData.totalPeople = Math.max(this.sessionData.totalPeople, data.drinkingActivity.peopleCount);
-        }
-        
-        if (data.drinkingActivity.estimatedVolumeML > 0) {
-            this.sessionData.totalVolume += data.drinkingActivity.estimatedVolumeML;
-            
-            // Add to consumption history for chart
-            this.sessionData.consumptionHistory.push({
-                time: timestamp.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
-                volume: data.drinkingActivity.estimatedVolumeML,
-                cumulative: this.sessionData.totalVolume
+        if (data.products && data.products.length > 0) {
+            // Add detected products to session data
+            data.products.forEach(product => {
+                this.sessionData.detectedProducts.unshift({
+                    ...product,
+                    timestamp,
+                    waterFootprint: data.waterFootprint.calculations.find(calc => 
+                        calc.product === product.name
+                    )
+                });
+                
+                // Update product statistics
+                const productKey = product.name.toLowerCase();
+                if (!this.sessionData.productStats[productKey]) {
+                    this.sessionData.productStats[productKey] = {
+                        name: product.name,
+                        count: 0,
+                        totalWater: 0,
+                        totalQuantity: 0
+                    };
+                }
+                this.sessionData.productStats[productKey].count++;
+                this.sessionData.productStats[productKey].totalQuantity += product.estimatedQuantity;
             });
             
-            // Limit history to last 10 entries
-            if (this.sessionData.consumptionHistory.length > 10) {
-                this.sessionData.consumptionHistory.shift();
+            // Limit recent products to last 10
+            if (this.sessionData.detectedProducts.length > 10) {
+                this.sessionData.detectedProducts = this.sessionData.detectedProducts.slice(0, 10);
             }
-        }
-        
-        // Create activity event
-        if (data.drinkingActivity.drinkingAction || data.waterBottles.count > 0 || data.refillActivity.detected) {
-            const event = {
-                timestamp,
-                type: this.determineEventType(data),
-                description: data.summary,
-                bottles: data.waterBottles.count,
-                volume: data.drinkingActivity.estimatedVolumeML,
-                people: data.drinkingActivity.peopleCount
-            };
             
-            this.sessionData.events.unshift(event);
-            if (this.sessionData.events.length > 5) {
-                this.sessionData.events.pop();
-            }
+            // Update totals
+            this.sessionData.totalProducts = Object.keys(this.sessionData.productStats).length;
+            this.sessionData.totalWaterFootprint += data.waterFootprint.totalWaterConsumption;
+            
+            // Add to footprint history for chart
+            this.sessionData.footprintHistory.push({
+                time: timestamp.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+                products: data.products.map(p => ({
+                    name: p.name,
+                    water: data.waterFootprint.calculations.find(calc => calc.product === p.name)?.totalWater || 0
+                }))
+            });
         }
         
         // Update UI
         this.updateSessionStats();
-        this.updateActivityFeed();
+        this.updateProductsList();
         this.updateAnalysisDetails(data, result.timestamp);
         this.updateChart();
-        this.updateMockLeaderboard();
+        this.updateInsights();
         
         // Update confidence display
-        this.updateConfidence(data.confidence || 0);
-    }
-    
-    determineEventType(data) {
-        if (data.refillActivity.detected) return 'refill';
-        if (data.drinkingActivity.drinkingAction) return 'drinking';
-        if (data.waterBottles.count > 0) return 'bottles';
-        return 'detection';
+        this.updateConfidence(data.overallConfidence || 0);
     }
     
     updateSessionStats() {
-        this.totalBottlesEl.textContent = this.sessionData.totalBottles;
-        this.totalPeopleEl.textContent = this.sessionData.totalPeople;
-        this.totalVolumeEl.textContent = this.sessionData.totalVolume + 'ml';
-        this.activeEventsEl.textContent = this.sessionData.events.length;
+        this.totalProductsEl.textContent = this.sessionData.totalProducts;
+        this.totalWaterFootprintEl.textContent = Math.round(this.sessionData.totalWaterFootprint).toLocaleString() + 'L';
+        
+        // Calculate average water per kg
+        const totalQuantity = Object.values(this.sessionData.productStats)
+            .reduce((sum, stat) => sum + stat.totalQuantity, 0);
+        const avgWaterPerKg = totalQuantity > 0 ? 
+            Math.round(this.sessionData.totalWaterFootprint / totalQuantity) : 0;
+        this.avgWaterPerKgEl.textContent = avgWaterPerKg.toLocaleString() + 'L';
+        
+        this.analysisCountEl.textContent = this.sessionData.analysisCount;
     }
     
-    updateActivityFeed() {
-        if (this.sessionData.events.length === 0) {
-            this.activityFeed.innerHTML = '<p class="no-activity">No activity detected yet...</p>';
+    updateProductsList() {
+        if (this.sessionData.detectedProducts.length === 0) {
+            this.productsList.innerHTML = '<p class="no-activity">No products detected yet...</p>';
             return;
         }
         
-        this.activityFeed.innerHTML = this.sessionData.events.map(event => `
+        this.productsList.innerHTML = this.sessionData.detectedProducts.slice(0, 5).map(product => `
             <div class="activity-item">
-                <div class="activity-time">${event.timestamp.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
-                <div class="activity-desc">${event.description}</div>
-                ${event.volume > 0 ? `<div class="activity-volume">${event.volume}ml</div>` : ''}
+                <div class="activity-time">${product.timestamp.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+                <div class="activity-desc">
+                    <strong>${product.name}</strong> (${(product.estimatedQuantity * 1000).toFixed(0)}g)
+                    <br><small>${product.category} • ${product.confidence}% confidence</small>
+                </div>
+                <div class="activity-volume">
+                    ${product.waterFootprint ? Math.round(product.waterFootprint.totalWater).toLocaleString() + 'L' : '-'}
+                </div>
             </div>
         `).join('');
     }
@@ -297,14 +327,20 @@ class WaterTracker {
         this.detectionSummary.textContent = data.summary || 'No specific detections';
         this.lastUpdate.textContent = new Date(timestamp).toLocaleTimeString();
         
-        // Calculate and display analytics
-        const avgConsumption = this.sessionData.totalPeople > 0 ? 
-            Math.round(this.sessionData.totalVolume / this.sessionData.totalPeople) : 0;
-        this.avgConsumption.textContent = avgConsumption + 'ml';
-        
-        // Find peak time (mock for now)
-        const currentHour = new Date().getHours();
-        this.peakTime.textContent = `${currentHour}:00 - ${currentHour + 1}:00`;
+        // Update water footprint calculations display
+        if (data.waterFootprint && data.waterFootprint.calculations.length > 0) {
+            this.waterFootprintDetails.innerHTML = data.waterFootprint.calculations.map(calc => `
+                <div class="calculation-item">
+                    <div class="calc-product">${calc.product}</div>
+                    <div class="calc-details">
+                        ${(calc.quantity * 1000).toFixed(0)}g × ${calc.waterPerKg.toLocaleString()}L/kg = 
+                        <strong>${Math.round(calc.totalWater).toLocaleString()}L</strong>
+                    </div>
+                </div>
+            `).join('');
+        } else {
+            this.waterFootprintDetails.innerHTML = '<p class="placeholder">No calculations available yet...</p>';
+        }
     }
     
     updateConfidence(confidence) {
@@ -323,54 +359,113 @@ class WaterTracker {
     }
     
     updateChart() {
-        if (this.sessionData.consumptionHistory.length > 0) {
-            this.chart.data.labels = this.sessionData.consumptionHistory.map(h => h.time);
-            this.chart.data.datasets[0].data = this.sessionData.consumptionHistory.map(h => h.cumulative);
-            this.chart.update();
+        // Update chart with product water footprint data
+        const productData = Object.entries(this.sessionData.productStats);
+        
+        if (productData.length > 0) {
+            // Calculate total water for each product
+            const chartData = productData.map(([key, stats]) => {
+                const productName = stats.name;
+                const waterPerKg = this.getWaterFootprintForProduct(productName);
+                return {
+                    name: productName,
+                    water: Math.round(waterPerKg * stats.totalQuantity)
+                };
+            }).filter(item => item.water > 0);
+
+            if (chartData.length > 0) {
+                this.chart.data.labels = chartData.map(item => item.name);
+                this.chart.data.datasets[0].data = chartData.map(item => item.water);
+                this.chart.data.datasets[0].backgroundColor = this.chart.data.datasets[0].backgroundColor.slice(0, chartData.length);
+                this.chart.update();
+            }
         }
     }
     
-    generateMockLeaderboard() {
-        const names = ['Sarah M.', 'Mike R.', 'Emma K.', 'David L.', 'Lisa P.', 'John S.', 'Maria G.', 'Alex T.'];
-        const consumption = names.map(name => ({
-            name,
-            consumption: Math.floor(Math.random() * 1000) + 500,
-            refills: Math.floor(Math.random() * 5) + 1,
-            consistency: Math.floor(Math.random() * 50) + 50
+    getWaterFootprintForProduct(productName) {
+        const name = productName.toLowerCase();
+        for (const [key, value] of Object.entries(this.waterFootprintDatabase)) {
+            if (name.includes(key) || key.includes(name)) {
+                return value;
+            }
+        }
+        return 1000; // Default fallback
+    }
+    
+    generateImpactRanking() {
+        // Convert water footprint database to ranking data
+        const products = Object.entries(this.waterFootprintDatabase).map(([name, water]) => ({
+            name: name.charAt(0).toUpperCase() + name.slice(1),
+            water: water,
+            count: 0
         }));
         
         return {
-            consumption: consumption.sort((a, b) => b.consumption - a.consumption),
-            eco: consumption.sort((a, b) => b.refills - a.refills),
-            consistency: consumption.sort((a, b) => b.consistency - a.consistency)
+            highest: products.sort((a, b) => b.water - a.water),
+            common: products.sort((a, b) => b.count - a.count),
+            efficient: products.sort((a, b) => a.water - b.water)
         };
     }
     
-    updateMockLeaderboard() {
-        // Add some randomness to simulate live updates
-        this.mockLeaderboard.consumption.forEach(user => {
-            if (Math.random() < 0.3) {
-                user.consumption += Math.floor(Math.random() * 50) + 10;
-            }
-        });
-        
-        // Re-sort
-        this.mockLeaderboard.consumption.sort((a, b) => b.consumption - a.consumption);
-        this.updateLeaderboard('consumption');
+    updateInsights() {
+        // Find highest impact product detected
+        const productEntries = Object.entries(this.sessionData.productStats);
+        if (productEntries.length > 0) {
+            const highestImpactProduct = productEntries.reduce((max, [key, stats]) => {
+                const waterPerKg = this.getWaterFootprintForProduct(stats.name);
+                const totalWater = waterPerKg * stats.totalQuantity;
+                return totalWater > max.water ? { name: stats.name, water: totalWater } : max;
+            }, { name: 'None', water: 0 });
+            
+            this.highestImpact.textContent = highestImpactProduct.name;
+            
+            // Find most scanned product
+            const mostScannedProduct = productEntries.reduce((max, [key, stats]) => 
+                stats.count > max.count ? stats : max
+            );
+            
+            this.mostScanned.textContent = mostScannedProduct.name;
+        } else {
+            this.highestImpact.textContent = '-';
+            this.mostScanned.textContent = '-';
+        }
     }
     
-    updateLeaderboard(category = 'consumption') {
-        const data = this.mockLeaderboard[category];
-        const valueKey = category === 'consumption' ? 'consumption' : 
-                        category === 'eco' ? 'refills' : 'consistency';
-        const suffix = category === 'consumption' ? 'ml' : 
-                      category === 'eco' ? ' refills' : '%';
+    updateImpactRanking(category = 'highest') {
+        // Update impact ranking based on detected products for 'common' category
+        if (category === 'common') {
+            const productEntries = Object.entries(this.sessionData.productStats);
+            if (productEntries.length > 0) {
+                const commonData = productEntries
+                    .map(([key, stats]) => ({
+                        name: stats.name,
+                        count: stats.count,
+                        water: this.getWaterFootprintForProduct(stats.name)
+                    }))
+                    .sort((a, b) => b.count - a.count)
+                    .slice(0, 5);
+                
+                this.impactRankingEl.innerHTML = commonData.map((item, index) => `
+                    <div class="impact-item ${index < 3 ? 'top-three' : ''}">
+                        <div class="rank">${index + 1}</div>
+                        <div class="product">${item.name}</div>
+                        <div class="value">${item.count} scans</div>
+                    </div>
+                `).join('');
+                return;
+            }
+        }
         
-        this.leaderboard.innerHTML = data.slice(0, 5).map((user, index) => `
-            <div class="leaderboard-item ${index < 3 ? 'top-three' : ''}">
+        // Use static data for 'highest' and 'efficient' categories
+        const data = this.impactRanking[category];
+        const suffix = category === 'highest' ? 'L/kg' : 
+                      category === 'efficient' ? 'L/kg' : ' scans';
+        
+        this.impactRankingEl.innerHTML = data.slice(0, 5).map((item, index) => `
+            <div class="impact-item ${index < 3 ? 'top-three' : ''}">
                 <div class="rank">${index + 1}</div>
-                <div class="user">${user.name}</div>
-                <div class="value">${user[valueKey]}${suffix}</div>
+                <div class="product">${item.name}</div>
+                <div class="value">${item.water.toLocaleString()}${suffix}</div>
             </div>
         `).join('');
     }
@@ -379,7 +474,7 @@ class WaterTracker {
         if (this.autoAnalyzeInterval) {
             clearInterval(this.autoAnalyzeInterval);
             this.autoAnalyzeInterval = null;
-            this.autoBtn.textContent = 'Auto (5s)';
+            this.autoBtn.textContent = 'Auto Scan (5s)';
             this.autoBtn.classList.remove('active');
         } else {
             this.autoAnalyzeInterval = setInterval(() => {
@@ -430,5 +525,5 @@ class WaterTracker {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    new WaterTracker();
+    new ProductAnalyzer();
 });
